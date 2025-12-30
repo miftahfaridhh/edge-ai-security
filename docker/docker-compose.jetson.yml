@@ -1,0 +1,108 @@
+# =============================================================================
+# Docker Compose for Jetson Nano Deployment
+# =============================================================================
+# Run: docker-compose -f docker/docker-compose.jetson.yml up
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # Security Monitoring on Jetson
+  # ---------------------------------------------------------------------------
+  security:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.jetson
+    image: security-jetson:latest
+    container_name: security-jetson
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - DISPLAY=${DISPLAY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+    volumes:
+      - ../models:/app/models
+      - ../configs:/app/configs
+      - ../logs:/app/logs
+      - ../recordings:/app/recordings
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /dev/video0:/dev/video0
+    devices:
+      - /dev/video0:/dev/video0
+    privileged: true
+    network_mode: host
+    restart: unless-stopped
+    command: >
+      python3 -m src.inference.security_pipeline
+      --source 0
+      --model models/tensorrt/person_detector_fp16.engine
+      --zones configs/zones.yaml
+      --show
+      --alert
+      --record-on-event
+
+  # ---------------------------------------------------------------------------
+  # Intrusion Detection Mode
+  # ---------------------------------------------------------------------------
+  intrusion:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.jetson
+    image: security-jetson:latest
+    container_name: security-intrusion
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - DISPLAY=${DISPLAY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+    volumes:
+      - ../models:/app/models
+      - ../configs:/app/configs
+      - ../logs:/app/logs
+      - ../recordings:/app/recordings
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /dev/video0:/dev/video0
+    devices:
+      - /dev/video0:/dev/video0
+    privileged: true
+    network_mode: host
+    command: >
+      python3 -m src.inference.security_pipeline
+      --source 0
+      --mode intrusion
+      --sensitivity high
+      --alert-telegram
+      --record
+
+  # ---------------------------------------------------------------------------
+  # Loitering Detection Mode
+  # ---------------------------------------------------------------------------
+  loitering:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.jetson
+    image: security-jetson:latest
+    container_name: security-loitering
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - DISPLAY=${DISPLAY}
+    volumes:
+      - ../models:/app/models
+      - ../configs:/app/configs
+      - ../logs:/app/logs
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /dev/video0:/dev/video0
+    devices:
+      - /dev/video0:/dev/video0
+    privileged: true
+    network_mode: host
+    command: >
+      python3 -m src.inference.security_pipeline
+      --source 0
+      --mode loitering
+      --threshold 30
+      --show

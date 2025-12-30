@@ -1,0 +1,41 @@
+# =============================================================================
+# Edge AI Security System - Requirements
+# =============================================================================
+
+# Core
+numpy>=1.24.0
+opencv-python>=4.8.0
+pyyaml>=6.0
+pillow>=10.0.0
+
+# Object Detection
+ultralytics>=8.0.0
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Tracking
+filterpy>=1.4.5
+lap>=0.4.0
+scipy>=1.11.0
+
+# Inference
+onnxruntime>=1.15.0
+
+# Notifications
+python-telegram-bot>=20.0
+aiohttp>=3.8.0
+
+# Storage & Caching
+redis>=4.0.0
+
+# Logging
+pandas>=2.0.0
+
+# Training
+tensorboard>=2.14.0
+tqdm>=4.65.0
+
+# API (optional)
+# fastapi>=0.103.0
+# uvicorn>=0.23.0
+# websockets>=11.0

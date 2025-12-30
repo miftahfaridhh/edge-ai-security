@@ -1,0 +1,95 @@
+# =============================================================================
+# Security System Configuration
+# =============================================================================
+
+# Detection settings
+detection:
+  model: yolov8n.pt
+  confidence: 0.5
+  iou: 0.45
+  classes: [0]  # person only
+  device: 0
+
+# Tracking settings
+tracking:
+  algorithm: deepsort  # deepsort, sort, bytetrack
+  max_age: 30
+  min_hits: 3
+  iou_threshold: 0.3
+  max_cosine_distance: 0.3
+  nn_budget: 100
+
+# Zone configuration
+zones:
+  enabled: true
+  config_file: configs/zones.yaml
+  default_rules:
+    - no_entry
+    - loitering
+
+# Detection modes
+modes:
+  intrusion:
+    enabled: true
+    trigger_zones: [restricted, perimeter]
+    alert_delay: 0  # seconds
+
+  loitering:
+    enabled: true
+    threshold: 30  # seconds
+    trigger_zones: [entry, lobby]
+
+  crowd:
+    enabled: true
+    max_people: 10
+    trigger_zones: [all]
+
+  motion:
+    enabled: true
+    sensitivity: 0.5
+    min_area: 500
+
+# Recording settings
+recording:
+  enabled: true
+  on_event: true
+  pre_buffer: 5  # seconds before event
+  post_buffer: 10  # seconds after event
+  format: mp4
+  output_dir: recordings
+  max_size_mb: 1000
+
+# Alert settings
+alerts:
+  telegram:
+    enabled: true
+    send_image: true
+    send_video: false
+    cooldown: 60  # seconds between alerts
+
+  email:
+    enabled: false
+    smtp_server: smtp.gmail.com
+    smtp_port: 587
+    cooldown: 300
+
+  webhook:
+    enabled: false
+    url: http://localhost:8080/webhook
+    cooldown: 30
+
+# Logging
+logging:
+  level: INFO
+  file: logs/security.log
+  max_size_mb: 100
+  backup_count: 5
+  events_log: logs/events.csv
+
+# Display settings
+display:
+  show_boxes: true
+  show_tracks: true
+  show_zones: true
+  show_stats: true
+  fps_display: true

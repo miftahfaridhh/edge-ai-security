@@ -1,0 +1,104 @@
+# =============================================================================
+# Docker Compose for Edge AI Security System
+# =============================================================================
+# Run: docker-compose up security
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # Security Monitoring Service
+  # ---------------------------------------------------------------------------
+  security:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.training
+    image: security-system:latest
+    container_name: security-monitor
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - DISPLAY=${DISPLAY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+    volumes:
+      - ../models:/app/models
+      - ../configs:/app/configs
+      - ../logs:/app/logs
+      - ../recordings:/app/recordings
+      - /dev/video0:/dev/video0
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    devices:
+      - /dev/video0:/dev/video0
+    privileged: true
+    network_mode: host
+    command: >
+      python -m src.inference.security_pipeline
+      --source 0
+      --zones configs/zones.yaml
+      --show
+      --alert
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # ---------------------------------------------------------------------------
+  # Training Service
+  # ---------------------------------------------------------------------------
+  training:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.training
+    image: security-system:latest
+    container_name: security-training
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    volumes:
+      - ../data:/app/data
+      - ../models:/app/models
+      - ../runs:/app/runs
+    command: >
+      yolo detect train
+      data=data/datasets/security/dataset.yaml
+      model=yolov8n.pt
+      epochs=100
+      project=runs/security
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # ---------------------------------------------------------------------------
+  # Redis for event queue
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:alpine
+    container_name: security-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  # ---------------------------------------------------------------------------
+  # TensorBoard
+  # ---------------------------------------------------------------------------
+  tensorboard:
+    image: tensorflow/tensorflow:latest
+    container_name: security-tensorboard
+    ports:
+      - "6009:6006"
+    volumes:
+      - ../runs:/logs
+    command: tensorboard --logdir=/logs --host=0.0.0.0 --port=6006
+
+volumes:
+  redis-data:

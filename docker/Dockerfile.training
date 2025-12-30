@@ -1,0 +1,53 @@
+# =============================================================================
+# Dockerfile for Security System Training
+# =============================================================================
+# Build: docker build -f docker/Dockerfile.training -t security-training .
+# Run:   docker run --gpus all -v $(pwd):/app security-training
+# =============================================================================
+
+FROM ultralytics/ultralytics:latest-python
+
+LABEL maintainer="Muhammad Miftah Faridh"
+LABEL description="Edge AI Security System - Training Environment"
+
+# Set environment variables
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+
+# Install additional dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    wget \
+    curl \
+    unzip \
+    libgl1-mesa-glx \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy requirements
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Install DeepSORT dependencies
+RUN pip install --no-cache-dir \
+    filterpy>=1.4.5 \
+    lap>=0.4.0 \
+    scipy>=1.11.0
+
+# Copy source code
+COPY . .
+
+# Create directories
+RUN mkdir -p models/weights data/videos runs/training logs
+
+# Download DeepSORT weights
+RUN mkdir -p models/deepsort && \
+    wget -q -O models/deepsort/ckpt.t7 \
+    https://github.com/ZQPei/deep_sort_pytorch/releases/download/v0.1/ckpt.t7 || true
+
+# Default command
+CMD ["python", "training/scripts/train_detector.py", "--help"]
