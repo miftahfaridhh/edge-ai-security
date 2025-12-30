@@ -7,8 +7,11 @@
 
 FROM ultralytics/ultralytics:latest-python
 
-LABEL maintainer="Muhammad Miftah Faridh"
+LABEL maintainer="miftahfaridhh"
 LABEL description="Edge AI Security System - Training Environment"
+LABEL org.opencontainers.image.source="https://github.com/miftahfaridhh/edge-ai-security"
+LABEL org.opencontainers.image.description="Security Monitoring Training"
+LABEL org.opencontainers.image.licenses="MIT"
 
 # Set environment variables
 ENV DEBIAN_FRONTEND=noninteractive
